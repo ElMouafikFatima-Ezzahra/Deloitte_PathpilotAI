@@ -1,0 +1,5 @@
+[
+  {"key":"mobile","id":"701PP0000001A01","name":"Summer Offer","description":"Registration journey for the seasonal offer","route":"summer-preview","segment":"Mobile Safari","profile":"WebKit mobile","baseline":25,"observed":76},
+  {"key":"service","id":"701PP0000001A02","name":"Growth Summit","description":"Registration journey for the virtual summit","route":"growth-summit","segment":"Mobile Chrome","profile":"Chromium mobile","baseline":19,"observed":68},
+  {"key":"control","id":"701PP0000001A03","name":"Partner Series","description":"Registration journey for the partner series","route":"partner-series","segment":"Mobile Safari","profile":"WebKit mobile","baseline":21,"observed":54}
+]
