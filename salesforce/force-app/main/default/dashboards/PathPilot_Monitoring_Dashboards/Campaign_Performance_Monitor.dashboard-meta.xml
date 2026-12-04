@@ -62,10 +62,10 @@
                 </chartSummary>
                 <componentType>Line</componentType>
                 <displayUnits>Auto</displayUnits>
-                <drillEnabled>true</drillEnabled>
+                <drillDownUrl>http://127.0.0.1:8000/launch?campaign_id=701gL00002GUqF3QAL</drillDownUrl><drillEnabled>true</drillEnabled>
                 <drillToDetailEnabled>false</drillToDetailEnabled>
                 <enableHover>true</enableHover>
-                <groupingColumn>PathPilot_Metric_Snapshot__c$Observed_At__c</groupingColumn>
+                <footer>Investigate with PathPilot AI ? click a chart point</footer><groupingColumn>PathPilot_Metric_Snapshot__c$Observed_At__c</groupingColumn>
                 <header>Winter Rewards checkout abandonment (%)</header>
                 <legendPosition>Bottom</legendPosition>
                 <report>PathPilot_Monitoring_Reports/Checkout_Abandonment</report>
