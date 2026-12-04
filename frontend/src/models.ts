@@ -82,6 +82,10 @@ export type ExecutionEvent = {
   payload: { tool?: string; result?: string; milestone?: string; profile?: string }
 }
 export type Evidence = {
+  scenario?: string | null
+  promo?: boolean | null
+  loyalty?: boolean | null
+  duration_ms?: number | null
   id: string
   test_id: string
   kind: string

@@ -54,7 +54,7 @@ function RecordingsPanel({ records, running }: { records: Evidence[]; running: b
       <video src={artifactUrl(item)} aria-label={`${item.profile} recording, test ${item.test_id}`}
         controls playsInline preload="none" />
       <div className="evidence-body">
-        <strong>{item.profile}</strong><code>Test {item.test_id}</code>
+        <strong>{item.scenario ?? item.profile}</strong><code>Test {item.test_id}</code>
         <a className="text-link" href={artifactUrl(item)} download={`pathpilot-${item.test_id}.webm`}>Download recording</a>
       </div>
     </article>)}</div>
@@ -231,6 +231,13 @@ export function Workspace({ id, integration, tab, setTab, onUpdate }: {
       {context?.provenance.length ? <ul className="salesforce-provenance">{context.provenance.map((item) => <li key={item}>{item}</li>)}</ul> : null}
       {context?.missing.map((item) => <p className="helper" key={item}>{item}</p>)}
     </section>
+    {evidence.some(item => item.scenario) && <section className="panel section">
+      <h2>Controlled checkout comparison</h2><p>Synthetic Salesforce observations ? Change +{run.anomaly.observed_value - run.anomaly.baseline_value} percentage points</p>
+      <table><thead><tr><th>Test</th><th>Promo</th><th>Loyalty</th><th>Observed result</th><th>Duration</th></tr></thead>
+      <tbody>{evidence.filter(item => item.kind === 'assertion' && item.scenario).map(item =>
+        <tr key={item.id}><td>{item.scenario}</td><td>{item.promo ? 'WINTER20' : 'No'}</td><td>{item.loyalty ? 'Yes' : 'No'}</td>
+        <td><Badge tone={item.passed ? 'success' : 'warning'}>{item.passed ? 'Order confirmed' : 'Checkout failed'}</Badge></td><td>{((item.duration_ms ?? 0) / 1000).toFixed(1)}s</td></tr>)}</tbody></table>
+    </section>}
     <div className="tabs" role="group" aria-label="Investigation views">{tabs.map(({ id: target, label }) =>
       <button key={target} type="button" aria-pressed={tab === target} className={tab === target ? 'selected' : ''} onClick={() => { setSelectedEvidence(undefined); setTab(target) }}>{label}</button>)}</div>
     {tab === 'activity' && <>

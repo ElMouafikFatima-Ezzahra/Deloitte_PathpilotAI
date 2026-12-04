@@ -32,6 +32,8 @@ async def health():
 @app.get("/", response_class=HTMLResponse)
 @app.get("/campaign/{campaign}", response_class=HTMLResponse)
 async def landing(campaign: str = "summer-preview"):
+    if campaign == "winter-rewards":
+        return (ROOT / "demo_website" / "winter.html").read_text(encoding="utf-8")
     if campaign not in CAMPAIGNS:
         raise HTTPException(404, "Campaign not found")
     title, tagline, scenario = CAMPAIGNS[campaign]
@@ -103,3 +105,19 @@ async def submit(registration: Registration):
     if campaign[2] == "service":
         return JSONResponse({"error": "Registration service unavailable"}, status_code=500)
     return {"registered": True}
+
+
+class Checkout(BaseModel):
+    promo: str = ""
+    loyalty: bool = False
+
+
+@app.post("/checkout")
+async def checkout(order: Checkout):
+    if order.promo.strip().upper() == "WINTER20" and order.loyalty:
+        return JSONResponse({
+            "error": "CHECKOUT_VALIDATION_FAILED",
+            "code": "DISCOUNT_COMBINATION_VALIDATION_ERROR",
+            "message": "Combined promotional discount and loyalty redemption could not be validated",
+        }, status_code=422)
+    return {"confirmed": True, "order": "DEMO-WINTER", "synthetic": True}

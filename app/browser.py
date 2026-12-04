@@ -3,6 +3,7 @@ import socket
 from datetime import UTC, datetime
 from ipaddress import ip_address
 from pathlib import Path
+from time import monotonic
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -33,7 +34,10 @@ class Browser:
         self.allowed = {value for item in settings.authorized_test_origins
                         if (value := origin(item)) and value[0] == "https"}
 
-    async def register(self, identifier: str, mapping: CampaignMapping, profile: TestProfile):
+    async def register(self, identifier: str, mapping: CampaignMapping, profile: TestProfile, scenario: str | None = None):
+        started = monotonic()
+        promo = scenario in {"Promotion only", "Combined benefits", "Combined confirmation"}
+        loyalty = scenario in {"Loyalty only", "Combined benefits", "Combined confirmation"}
         url = str(mapping.landing_url)
         target = origin(url)
         test_id = uuid4().hex[:12]
@@ -44,6 +48,8 @@ class Browser:
                 id=uuid4().hex, test_id=test_id, kind=kind, profile=profile,
                 target_url=url, expected=mapping.expected_behavior, observed=observed[:400],
                 timestamp=datetime.now(UTC), passed=passed, artifact=artifact,
+                scenario=scenario, promo=promo if scenario else None, loyalty=loyalty if scenario else None,
+                duration_ms=int((monotonic() - started) * 1000),
             ))
 
         if target is None or (target != self.demo_origin and target not in self.allowed):
@@ -63,7 +69,7 @@ class Browser:
                 await route.abort("blockedbyclient")
             elif request.method not in {"GET", "HEAD"} and not (
                 request.method == "POST" and request.resource_type in {"fetch", "xhr"}
-                and urlsplit(request.url).path == "/registration"
+                and urlsplit(request.url).path == ("/checkout" if mapping.journey == "checkout" else "/registration")
             ):
                 await route.abort("blockedbyclient")
             else:
@@ -105,7 +111,10 @@ class Browser:
                         page.on("requestfailed", lambda request: add(
                             EvidenceKind.REQUEST, f"{urlsplit(request.url).path} · {request.failure}"
                         ) if origin(request.url) == target else None)
-                        await self.check_registration(page, url, artifact_directory, add)
+                        if mapping.journey == "checkout":
+                            await self.check_checkout(page, url, artifact_directory, add, promo, loyalty)
+                        else:
+                            await self.check_registration(page, url, artifact_directory, add)
                         # Hold the final frame after all checks so a short successful run is watchable.
                         await asyncio.sleep(0.8)
                     finally:
@@ -115,7 +124,7 @@ class Browser:
                                 location = Path(await video.path())
                                 if location.stat().st_size == 0:
                                     raise OSError("Empty Playwright video")
-                                add(EvidenceKind.VIDEO, "Playwright recording of this registration check.",
+                                add(EvidenceKind.VIDEO, "Playwright recording of this browser check.",
                                     artifact=location.resolve().relative_to(self.artifacts.resolve()).as_posix())
                         except (Error, OSError, ValueError):
                             add(EvidenceKind.TOOL, "Playwright could not save the test recording.")
@@ -157,3 +166,28 @@ class Browser:
                 artifact=location.relative_to(self.artifacts).as_posix())
         except Error:
             add(EvidenceKind.TOOL, "Playwright could not capture a screenshot.")
+
+
+    async def check_checkout(self, page, url, artifact_directory, add, promo, loyalty):
+        response = await page.goto(url, wait_until="domcontentloaded")
+        if not response or not response.ok:
+            add(EvidenceKind.TOOL, "Checkout landing page unavailable.")
+            return
+        await page.get_by_role("button", name="Add to cart", exact=True).first.click()
+        await page.get_by_role("button", name="Continue to checkout", exact=True).click()
+        if promo:
+            await page.get_by_label("Promotional code", exact=True).fill("WINTER20")
+        if loyalty:
+            await page.get_by_label("Redeem loyalty points", exact=False).check()
+        async with page.expect_response(lambda r: urlsplit(r.url).path == "/checkout" and r.request.method == "POST") as pending:
+            await page.get_by_role("button", name="Place order", exact=True).click()
+        response = await pending.value
+        add(EvidenceKind.HTTP, f"HTTP {response.status} /checkout response: {await response.text()}")
+        await page.locator("#confirmation:not([hidden]), #error:not(:empty)").first.wait_for()
+        confirmed = await page.get_by_role("heading", name="Order confirmed", exact=True).is_visible()
+        add(EvidenceKind.ASSERTION, "Order confirmation visible." if confirmed else
+            "Order confirmation absent. Customer saw: " + await page.locator("#error").inner_text(), confirmed)
+        location = artifact_directory / "checkout.png"
+        await page.screenshot(path=location, full_page=True)
+        add(EvidenceKind.SCREENSHOT, "Checkout result captured after submitting the order.",
+            artifact=location.relative_to(self.artifacts).as_posix())

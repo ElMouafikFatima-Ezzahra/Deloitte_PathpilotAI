@@ -38,7 +38,9 @@ async def seed(args):
     async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
         rest = SalesforceRESTClient(settings, client)
         await rest.record("Campaign", identifier, ("Id",))
-        for row, (start, end) in zip(rows, reversed(periods)):
+        for index, (row, (start, end)) in enumerate(zip(rows, reversed(periods))):
+            if args.phase == "baseline" and index != 0 or args.phase == "anomaly" and index == 0:
+                continue
             key = f"{canonical_id(identifier)}-{args.run_key}-{row['key']}"
             path = f"{rest.api}/sobjects/{METRIC_OBJECT}/Snapshot_Key__c/{key}"
             try:
@@ -70,6 +72,7 @@ if __name__ == "__main__":
     parser.add_argument("--dataset", choices=("registration", "winter-rewards"), default="registration")
     parser.add_argument("--landing-url")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--phase", choices=("all", "baseline", "anomaly"), default="all")
     try:
         asyncio.run(seed(parser.parse_args()))
     except SalesforceUnavailable as error:

@@ -80,6 +80,7 @@ class TestProfile(StrEnum):
 
 
 class CampaignMapping(Contract):
+    journey: Literal["registration", "checkout"] = "registration"
     landing_url: HttpUrl
     steps: list[str] = Field(min_length=1)
     expected_behavior: str
@@ -166,6 +167,10 @@ class Evidence(Contract):
     passed: bool | None = None
     artifact: str | None = None
     timestamp: datetime
+    scenario: str | None = None
+    promo: bool | None = None
+    loyalty: bool | None = None
+    duration_ms: int | None = None
 
 
 class Finding(Contract):

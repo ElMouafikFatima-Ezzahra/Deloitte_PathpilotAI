@@ -13,6 +13,11 @@ from app.store import Store
 
 MAX_TURNS = 8
 MAX_BROWSER_RUNS = 3
+CHECKOUT_SCENARIOS = ["Standard checkout", "Promotion only", "Loyalty only", "Combined benefits", "Combined confirmation"]
+
+def browser_limit(state):
+    mapping = state.get("context") and state["context"].landing
+    return 5 if mapping and mapping.journey == "checkout" else MAX_BROWSER_RUNS
 
 
 class State(TypedDict, total=False):
@@ -36,8 +41,10 @@ def allowed_routes(state: State) -> list[Route]:
         return [Route.FINISH]
     if "outcome" in state:
         return [Route.RESOLUTION]
-    if not state["context"].landing or len(state["tests"]) >= MAX_BROWSER_RUNS:
+    if not state["context"].landing or len(state["tests"]) >= browser_limit(state):
         return [Route.VALIDATE]
+    if state["context"].landing.journey == "checkout":
+        return [Route.TECHNICAL]
     if not state["tests"]:
         return [Route.TECHNICAL]
     if any(item.kind == EvidenceKind.ASSERTION and item.passed is False
@@ -50,6 +57,14 @@ def evaluate(state: State) -> Outcome:
     assertions = [item for item in state["evidence"] if item.kind == EvidenceKind.ASSERTION]
     mapping = state["context"].landing
     if not mapping:
+        return Outcome.INCONCLUSIVE
+    if mapping.journey == "checkout":
+        controls = {item.scenario for item in assertions if item.passed is True}
+        failures = {item.scenario for item in assertions if item.passed is False}
+        if set(CHECKOUT_SCENARIOS[:3]) <= controls and set(CHECKOUT_SCENARIOS[3:]) <= failures:
+            return Outcome.CONFIRMED
+        if set(CHECKOUT_SCENARIOS) <= controls:
+            return Outcome.NOT_REPRODUCED
         return Outcome.INCONCLUSIVE
     affected = [item for item in assertions if item.profile == mapping.affected_profile]
     failures = {item.test_id for item in affected if item.passed is False}
@@ -86,7 +101,7 @@ def build_graph(store: Store, salesforce: SalesforceProvider, browser: Browser, 
                 for item in state["evidence"] if item.kind == EvidenceKind.ASSERTION
             ],
             "report_ready": "report" in state,
-            "browser_runs_remaining": MAX_BROWSER_RUNS - len(state["tests"]),
+            "browser_runs_remaining": browser_limit(state) - len(state["tests"]),
             "guidance": "Use another independent affected-profile run when an affected test failed once.",
         })
         if decision.next_worker not in allowed:
@@ -126,7 +141,7 @@ def build_graph(store: Store, salesforce: SalesforceProvider, browser: Browser, 
             plan = await reasoning.ask("technical", InvestigationPlan, {
                 "segment": state["anomaly"].affected_segment,
                 "step": state["anomaly"].affected_step, "expected_behavior": mapping.expected_behavior,
-                "available_tool": "Check registration with baseline and affected browser profiles.",
+                "available_tool": "Compare standard checkout, promotion only, loyalty only, and combined benefits." if mapping.journey == "checkout" else "Check registration with baseline and affected browser profiles.",
             })
             if not 1 <= len(plan.hypotheses) <= 3 or any(not 0 <= item.confidence <= 1 for item in plan.hypotheses):
                 raise ValueError("Hypotheses outside supported bounds")
@@ -135,13 +150,15 @@ def build_graph(store: Store, salesforce: SalesforceProvider, browser: Browser, 
             label = "hypothesis" if count == 1 else "hypotheses"
             emit(state, "hypothesis_generated", "technical", f"Recorded {count} {label}.")
 
-        profiles = [TestProfile.DESKTOP, mapping.affected_profile] if not tests else [mapping.affected_profile]
-        for profile in dict.fromkeys(profiles):
-            if len(tests) >= MAX_BROWSER_RUNS:
+        checkout = mapping.journey == "checkout"
+        profiles = [TestProfile.DESKTOP] * 5 if checkout else list(dict.fromkeys([TestProfile.DESKTOP, mapping.affected_profile] if not tests else [mapping.affected_profile]))
+        for profile in profiles:
+            if len(tests) >= browser_limit(state):
                 break
-            emit(state, "tool_started", "technical", f"Checking registration · {profile}.",
+            scenario = CHECKOUT_SCENARIOS[len(tests)] if checkout else None
+            emit(state, "tool_started", "technical", f"{scenario or 'Checking registration'} · {profile}.",
                  tool="Playwright", profile=profile)
-            captured = await browser.register(state["identifier"], mapping, profile)
+            captured = await browser.register(state["identifier"], mapping, profile, scenario) if checkout else await browser.register(state["identifier"], mapping, profile)
             store.save_evidence(state["identifier"], captured)
             records.extend(captured)
             tests.append(profile)
@@ -166,7 +183,9 @@ def build_graph(store: Store, salesforce: SalesforceProvider, browser: Browser, 
         valid_ids = {item["id"] for item in records}
         context = {
             "outcome": state["outcome"], "campaign": state["context"].name,
-            "evidence": [{key: item[key] for key in ("id", "kind", "profile", "observed", "passed")}
+            "business_anomaly": state["anomaly"].model_dump(mode="json"),
+            "method": "Isolated browser contexts compare controlled inputs. Findings describe observed behavior, with no source-code certainty.",
+            "evidence": [{key: item.get(key) for key in ("id", "kind", "profile", "observed", "passed", "scenario", "promo", "loyalty")}
                          for item in records],
         }
         narrative = await reasoning.ask("resolution", ReportNarrative, context)
