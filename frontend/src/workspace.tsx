@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Camera, CheckCircle2, Clock3, FileText, FlaskConical, Images, Play, Radio, ShieldCheck, X } from 'lucide-react'
 import { AgentGrid, Badge, Brand, Empty, Feedback, Loading, RunStatus, Timeline } from './components'
-import { api, dateLabel, errorMessage, readable, runName } from './models'
+import { api, dateLabel, errorMessage, readable, runName, salesforceSource } from './models'
 import type { Action, Evidence, ExecutionEvent, Integrations, Run, Scenario } from './models'
 
 export type Tab = 'activity' | 'recordings' | 'evidence' | 'report' | 'approvals'
@@ -184,6 +184,7 @@ export function Workspace({ id, integration, tab, setTab, onUpdate }: {
   if (!run) return error ? <Feedback>{error}</Feedback> : <Loading title="Loading investigation" />
   const milestones = new Set(events.flatMap(({ payload }) => payload.milestone ? [payload.milestone] : []))
   const recordings = evidence.filter(({ kind }) => kind === 'video')
+  const context = run.detail.context
   const withPercent = run.anomaly.metric_name.toLowerCase().includes('abandonment')
   const metric = (value: number) => `${value}${withPercent ? '%' : ''}`
   async function decide(action: Action, decision: 'approve' | 'reject', token: string, destination?: string) {
@@ -198,7 +199,7 @@ export function Workspace({ id, integration, tab, setTab, onUpdate }: {
   }
   return <>
     <header className="page-heading detail-heading">
-      <div><div className="eyebrow"><Radio size={14} /> {run.anomaly.source === 'mock_salesforce' ? 'Simulated Salesforce anomaly' : 'Salesforce anomaly'}</div>
+      <div><div className="eyebrow"><Radio size={14} /> {salesforceSource(run.anomaly.source)}</div>
         <h1>{runName(run)}</h1><p>{run.anomaly.metric_name} · {dateLabel(run.created_at)}</p></div>
       <RunStatus run={run} />
     </header>
@@ -213,6 +214,23 @@ export function Workspace({ id, integration, tab, setTab, onUpdate }: {
       <div><small>Affected segment</small><strong>{run.anomaly.affected_segment ?? 'Unavailable'}</strong></div>
       <div><small>Journey step</small><strong>{run.anomaly.affected_step ?? 'Unavailable'}</strong></div>
     </div>
+    <section className="panel section">
+      <div className="section-heading"><h2>Salesforce provenance</h2></div>
+      <dl className="salesforce-details">
+        <div><dt>Campaign ID</dt><dd>{context?.campaign_url
+          ? <a className="text-link" href={context.campaign_url} target="_blank" rel="noreferrer">{run.anomaly.campaign_id}</a>
+          : run.anomaly.campaign_id}</dd></div>
+        <div><dt>Anomaly source</dt><dd>{run.anomaly.source_record_url
+          ? <a className="text-link" href={run.anomaly.source_record_url} target="_blank" rel="noreferrer">{salesforceSource(run.anomaly.source)}</a>
+          : salesforceSource(run.anomaly.source)}</dd></div>
+        <div><dt>Metric source</dt><dd>{context?.metrics_source ??
+          (run.anomaly.source === 'mock_salesforce' ? 'Salesforce Mock' : 'Awaiting campaign retrieval')}</dd></div>
+        {context?.history_source && <div><dt>Metric history source</dt><dd>{context.history_source}</dd></div>}
+        {context?.retrieved_at && <div><dt>Retrieved</dt><dd>{dateLabel(context.retrieved_at)}</dd></div>}
+      </dl>
+      {context?.provenance.length ? <ul className="salesforce-provenance">{context.provenance.map((item) => <li key={item}>{item}</li>)}</ul> : null}
+      {context?.missing.map((item) => <p className="helper" key={item}>{item}</p>)}
+    </section>
     <div className="tabs" role="group" aria-label="Investigation views">{tabs.map(({ id: target, label }) =>
       <button key={target} type="button" aria-pressed={tab === target} className={tab === target ? 'selected' : ''} onClick={() => { setSelectedEvidence(undefined); setTab(target) }}>{label}</button>)}</div>
     {tab === 'activity' && <>

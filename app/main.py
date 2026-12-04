@@ -10,14 +10,16 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
 
 from app.browser import Browser
 from app.config import ROOT, Settings
-from app.contracts import AnomalyEvent, Approval, EvidenceKind
+from app.contracts import AnomalyEvent, Approval, EvidenceKind, SalesforceFlowEvent
 from app.delivery import Delivery, DeliveryError
 from app.graph import build_graph
 from app.reasoning import OpenAIReasoning, ReasoningUnavailable
-from app.salesforce import Salesforce, SalesforceUnavailable
+from app.salesforce import LiveSalesforceProvider, Salesforce, SalesforceUnavailable
+from app.salesforce_ingress import SalesforcePoller
 from app.store import Store
 
 log = logging.getLogger("pathpilot")
@@ -56,8 +58,11 @@ def create_app(settings: Settings | None = None, *, reasoning=None, transport=No
             store.update(identifier, status="failed", error=error)
             store.event(identifier, "investigation_failed", "orchestrator", error)
 
+        queued = []
         for row in store.list_runs():
-            if row["status"] in {"queued", "running"}:
+            if row["status"] == "queued" and settings.salesforce_mode == "live" and row["anomaly"].get("source_record_id"):
+                queued.append(row)
+            elif row["status"] in {"queued", "running"}:
                 interrupted(row["id"], "The previous API process stopped before this investigation finished.")
             for action in row["detail"].get("actions", []):
                 if action["status"] == "sending":
@@ -96,7 +101,8 @@ def create_app(settings: Settings | None = None, *, reasoning=None, transport=No
                                 if langfuse else [],
                             })
                 except asyncio.CancelledError:
-                    interrupted(identifier, "Investigation stopped during API shutdown.")
+                    if store.get(identifier)["status"] != "queued":
+                        interrupted(identifier, "Investigation stopped during API shutdown.")
                     raise
                 except TimeoutError:
                     interrupted(identifier, "Investigation reached its execution time limit.")
@@ -109,11 +115,29 @@ def create_app(settings: Settings | None = None, *, reasoning=None, transport=No
                     jobs.pop(identifier, None)
                     await graph.checkpointer.adelete_thread(identifier)
 
-            app.state.run = run
-            app.state.jobs = jobs
+            def enqueue(anomaly: AnomalyEvent):
+                if len(jobs) >= MAX_PENDING:
+                    raise HTTPException(429, "Investigation queue is full")
+                identifier, created = store.create(anomaly)
+                if created:
+                    jobs[identifier] = asyncio.create_task(run(identifier, anomaly))
+                return {"investigation_id": identifier, "duplicate": not created}
+
+            for row in reversed(queued):
+                jobs[row["id"]] = asyncio.create_task(run(row["id"], AnomalyEvent.model_validate(row["anomaly"])))
+            app.state.enqueue = enqueue
+            poller = None
+            poll_task = None
+            if isinstance(app.state.salesforce, LiveSalesforceProvider) and settings.salesforce_trigger in {"polling", "both"}:
+                poller = SalesforcePoller(app.state.salesforce, store, enqueue, lambda: len(jobs) < MAX_PENDING)
+                poll_task = asyncio.create_task(poller.run())
+            app.state.poller = poller
             try:
                 yield
             finally:
+                if poll_task:
+                    poll_task.cancel()
+                    await asyncio.gather(poll_task, return_exceptions=True)
                 pending = list(jobs.values())
                 for task in pending:
                     task.cancel()
@@ -143,6 +167,20 @@ def create_app(settings: Settings | None = None, *, reasoning=None, transport=No
             app.state.integration_cache = (now + 10, salesforce)
         else:
             salesforce = cache[1]
+        provider = app.state.salesforce
+        poller = app.state.poller
+        salesforce = salesforce | {
+            "trigger": settings.salesforce_trigger if settings.salesforce_mode == "live" else "simulator",
+            "webhook_configured": settings.salesforce_trigger in {"webhook", "both"}
+            and bool(settings.webhook_secret.get_secret_value()),
+            "last_event": app.state.store.last_salesforce_event(settings.salesforce_mode),
+            "polling_state": poller.status if poller else None,
+            "polling_message": poller.error if poller else None,
+            "last_poll_at": poller.last_check_at if poller else None,
+        }
+        if isinstance(provider, LiveSalesforceProvider):
+            salesforce.update(last_api_at=provider.rest.last_success, data360=provider.data360.status,
+                              data360_message=provider.data360.message)
         return {
             "salesforce": salesforce,
             "reasoning_configured": bool(settings.openai_api_key.get_secret_value() or reasoning),
@@ -158,21 +196,34 @@ def create_app(settings: Settings | None = None, *, reasoning=None, transport=No
                 if settings.langfuse_project_id and settings.langfuse_host.startswith(("https://", "http://"))
                 else None,
             },
-            "demo_url": settings.demo_origin if settings.salesforce_mode == "mock" else None,
+            "demo_url": settings.demo_origin if settings.allow_local_demo_target else None,
         }
 
     @app.post("/api/v1/webhooks/salesforce", status_code=202)
-    async def webhook(anomaly: AnomalyEvent, request: Request):
+    async def webhook(anomaly: AnomalyEvent | SalesforceFlowEvent, request: Request):
         secret = settings.webhook_secret.get_secret_value()
         if settings.salesforce_mode == "live" and not secret:
             raise HTTPException(503, "Live webhook authentication is unconfigured")
         verify(request, "X-Webhook-Secret", secret)
-        if len(app.state.jobs) >= MAX_PENDING:
-            raise HTTPException(429, "Investigation queue is full")
-        identifier, created = app.state.store.create(anomaly)
-        if created:
-            app.state.jobs[identifier] = asyncio.create_task(app.state.run(identifier, anomaly))
-        return {"investigation_id": identifier, "duplicate": not created}
+        provider = app.state.salesforce
+        if isinstance(provider, LiveSalesforceProvider):
+            if settings.salesforce_trigger not in {"webhook", "both"}:
+                raise HTTPException(503, "Salesforce Flow webhook is not enabled")
+            if not isinstance(anomaly, SalesforceFlowEvent):
+                raise HTTPException(422, "Live Salesforce requires an anomaly_id from Salesforce Flow")
+            try:
+                record = await provider.anomaly(anomaly.anomaly_id)
+                anomaly = await provider.normalize(record, "webhook", anomaly.correlation_id)
+            except SalesforceUnavailable as error:
+                raise HTTPException(error.status if error.status in {404, 409, 422} else 502, str(error)) from None
+            except ValidationError:
+                raise HTTPException(502, "Salesforce returned malformed anomaly data") from None
+        else:
+            if not isinstance(anomaly, AnomalyEvent):
+                raise HTTPException(422, "Mock Salesforce requires a normalized anomaly event")
+            anomaly = anomaly.model_copy(update={"source": "mock_salesforce", "source_record_id": None,
+                                                 "source_record_url": None})
+        return app.state.enqueue(anomaly)
 
     @app.get("/api/v1/investigations")
     async def list_runs():

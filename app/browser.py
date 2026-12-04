@@ -26,7 +26,10 @@ def origin(url: str):
 class Browser:
     def __init__(self, settings: Settings):
         self.artifacts: Path = settings.artifact_dir
-        self.demo_origin = origin(settings.demo_origin) if settings.salesforce_mode == "mock" else None
+        demo = origin(settings.demo_origin)
+        self.demo_origin = demo if settings.allow_local_demo_target and demo and (
+            demo[1] in {"localhost", "127.0.0.1", "::1"}
+        ) else None
         self.allowed = {value for item in settings.authorized_test_origins
                         if (value := origin(item)) and value[0] == "https"}
 

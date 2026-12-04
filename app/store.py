@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import JSON, Column, Integer, MetaData, String, Table, create_engine, insert, select, update
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 
 from app.contracts import AnomalyEvent, Evidence
@@ -36,6 +37,11 @@ evidence = Table(
     Column("investigation_id", String, index=True),
     Column("record", JSON, nullable=False),
 )
+salesforce_checkpoints = Table(
+    "salesforce_checkpoints", metadata,
+    Column("org", String, primary_key=True),
+    Column("cursor", JSON, nullable=False),
+)
 
 
 def utc_now() -> str:
@@ -57,7 +63,8 @@ class Store:
                 ))
                 connection.execute(insert(events).values(
                     investigation_id=identifier, timestamp=utc_now(), agent_name="system",
-                    event_type="anomaly_received", summary="Salesforce anomaly received.", payload={},
+                    event_type="anomaly_received", summary="Salesforce anomaly received.",
+                    payload={"source": anomaly.source, "correlation_id": anomaly.correlation_id},
                 ))
         except IntegrityError:
             with self.engine.connect() as connection:
@@ -65,6 +72,27 @@ class Store:
                     select(runs.c.id).where(runs.c.source_id == anomaly.event_id)
                 ).scalar_one(), False
         return identifier, True
+
+    def last_salesforce_event(self, mode):
+        source = runs.c.anomaly["source"].as_string()
+        condition = source == "mock_salesforce" if mode == "mock" else (
+            source.in_(("salesforce_webhook", "salesforce_polling"))
+        )
+        with self.engine.connect() as connection:
+            row = connection.execute(select(runs.c.created_at, source.label("source")).where(condition)
+                                     .order_by(runs.c.created_at.desc()).limit(1)).mappings().first()
+            return dict(row) if row else None
+
+    def checkpoint(self, org):
+        with self.engine.connect() as connection:
+            return connection.execute(select(salesforce_checkpoints.c.cursor)
+                                      .where(salesforce_checkpoints.c.org == org)).scalar_one_or_none()
+
+    def save_checkpoint(self, org, timestamp, identifier):
+        cursor = {"timestamp": timestamp.isoformat(), "id": identifier}
+        with self.engine.begin() as connection:
+            connection.execute(sqlite_insert(salesforce_checkpoints).values(org=org, cursor=cursor)
+                               .on_conflict_do_update(index_elements=["org"], set_={"cursor": cursor}))
 
     def get(self, identifier: str):
         with self.engine.connect() as connection:

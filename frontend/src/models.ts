@@ -1,6 +1,12 @@
 export type Scenario = { key: string; name: string; description: string; segment: string }
 export type Integrations = {
-  salesforce: { mode: 'mock' | 'live'; state: 'connected' | 'unavailable'; message: string | null }
+  salesforce: {
+    mode: 'mock' | 'live'; state: 'connected' | 'unavailable'; message: string | null
+    oauth?: string; last_api_at?: string | null; data360?: string; data360_message?: string | null
+    configured_mappings?: number; trigger?: string; webhook_configured?: boolean
+    last_event?: { created_at: string; source: string } | null
+    polling_state?: string | null; polling_message?: string | null; last_poll_at?: string | null
+  }
   reasoning_configured: boolean
   simulator_enabled: boolean
   approval_token_required: boolean
@@ -44,10 +50,16 @@ export type Run = {
     affected_step: string | null
     affected_segment: string | null
     source: string
+    source_record_id?: string | null
+    source_record_url?: string | null
   }
   detail: {
     context?: {
       name: string
+      campaign_url?: string | null
+      retrieved_at?: string | null
+      metrics_source?: string | null
+      history_source?: string | null
       provenance: string[]
       missing: string[]
       landing: { steps: string[]; landing_url: string } | null
@@ -92,6 +104,12 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Request failed.'
 export const runName = (run: Run) => run.detail.context?.name ?? run.anomaly.campaign_id
+const sourceLabels: Record<string, string> = {
+  mock_salesforce: 'Local simulator',
+  salesforce_webhook: 'Salesforce webhook',
+  salesforce_polling: 'Salesforce polling',
+}
+export const salesforceSource = (source: string) => sourceLabels[source] ?? 'Salesforce anomaly'
 export const readable = (value: string) => value.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase())
 export const dateLabel = (value: string) =>
   new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))

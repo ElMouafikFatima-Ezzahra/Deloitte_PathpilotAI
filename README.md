@@ -70,4 +70,4 @@ Automated end-to-end tests use a test-only structured reasoning adapter and real
 
 Configure each model through the role-specific variables in [.env.example](.env.example). See the [workflow and tracing setup](docs/workflow_integrations.md) for Langfuse, Jira, Slack, and email.
 
-See [architecture](docs/architecture.md), [Salesforce integration](docs/salesforce_integration.md), and [the demo guide](docs/demo_guide.md). The MVP uses a single local API process, a bounded in-memory work queue, and SQLite persistence. Organization rollout requires durable jobs, authentication and artifact access controls, browser network isolation, and authorized Salesforce validation.
+See [architecture](docs/architecture.md), [Salesforce integration](docs/salesforce_integration.md), and [the demo guide](docs/demo_guide.md). For a real Developer Edition org, start with the [step-by-step Milestone 1 setup](docs/salesforce_setup.md). The MVP uses a single local API process, a bounded work queue, and SQLite persistence. Organization rollout requires durable jobs, authentication and artifact access controls, browser network isolation, and authorized Salesforce validation.

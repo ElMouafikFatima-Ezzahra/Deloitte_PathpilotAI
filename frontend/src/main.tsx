@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import './styles.css'
 import { AgentGrid, Badge, Brand, Feedback, Loading, RunList } from './components'
-import { api, errorMessage } from './models'
+import { api, dateLabel, errorMessage, readable, salesforceSource } from './models'
 import type { Integrations, Run, Scenario } from './models'
 import { overviewMetrics, Simulator, Workspace } from './workspace'
 import type { Tab } from './workspace'
@@ -40,6 +40,33 @@ function IntegrationStatus({ integration }: { integration: Integrations | null }
   </div>
 }
 
+function SalesforceDetails({ salesforce }: { salesforce: Integrations['salesforce'] }) {
+  const live = salesforce.mode === 'live'
+  const crm = salesforce.state === 'connected'
+    ? (live ? 'Salesforce CRM — Live' : 'Mock provider connected') : 'Salesforce source unavailable'
+  const items = [
+    ['CRM', crm],
+    ['OAuth', live ? readable(salesforce.oauth ?? 'unavailable') : 'Mock mode'],
+    ['Data 360', salesforce.data360 === 'connected' ? 'Data 360 — Live' : readable(salesforce.data360 ?? 'not_configured')],
+    ['Anomaly trigger', readable(salesforce.trigger === 'both' ? 'webhook and polling' : salesforce.trigger ?? 'unavailable')],
+    ['Last successful API request', salesforce.last_api_at ? dateLabel(salesforce.last_api_at) : '—'],
+    ['Last received event', salesforce.last_event
+      ? `${salesforceSource(salesforce.last_event.source)} · ${dateLabel(salesforce.last_event.created_at)}` : '—'],
+    ...(live ? [
+      ['Webhook authentication', salesforce.webhook_configured ? 'Configured' : 'Inactive'],
+      ['Polling', salesforce.polling_state ? readable(salesforce.polling_state) : 'Inactive'],
+      ['Campaign mappings', String(salesforce.configured_mappings ?? 0)],
+    ] : []),
+  ]
+  return <section className="panel section">
+    <div className="section-heading"><h2>Salesforce integration</h2><Cloud size={18} /></div>
+    <dl className="salesforce-details">{items.map(([label, value]) =>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {[salesforce.message, salesforce.data360_message, salesforce.polling_message].map((message, index) =>
+      message ? <Feedback key={index}>{message}</Feedback> : null)}
+  </section>
+}
+
 function Overview({ runs, loaded, integration, open }: {
   runs: Run[]; loaded: boolean; integration: Integrations | null; open: (id: string) => void
 }) {
@@ -67,6 +94,7 @@ function Overview({ runs, loaded, integration, open }: {
     <section aria-label="Investigation metrics" className="metric-grid">{overviewMetrics.map(({ label, icon: Icon, value, tone }) =>
       <article className="metric-card" key={label}><span className={`metric-icon metric-${tone}`}><Icon size={18} /></span>
         <span className="metric-label">{label}</span><strong>{loaded ? value(runs) : '—'}</strong></article>)}</section>
+    {integration && <SalesforceDetails salesforce={integration.salesforce} />}
     <div className="overview-grid">
       <section className="panel"><div className="section panel-header section-heading">
         <div><h2>Recent investigations</h2><p>Latest Salesforce anomaly events</p></div>

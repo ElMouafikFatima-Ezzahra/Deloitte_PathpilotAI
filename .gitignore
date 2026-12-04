@@ -1,4 +1,8 @@
 .env
+.env.*
+!.env.example
+.sf/
+.sfdx/
 .venv/
 .runtime/
 __pycache__/

@@ -177,6 +177,10 @@ progress::-webkit-progress-value { background: var(--lime-hover); border-radius:
 .recording-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .85rem; margin-top: .85rem; }
 .recording-grid video { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--black); }
 .recording-grid .text-link { margin-top: .5rem; }
+.salesforce-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; margin: .7rem 0; }
+.salesforce-details dt { color: var(--muted); font-size: .8rem; }
+.salesforce-details dd { margin: .2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.salesforce-provenance { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .dialog-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; padding: .65rem 1rem; color: var(--muted); }
 .report { padding: clamp(1rem, 4vw, 2rem); }
 .report-header { display: flex; justify-content: space-between; align-items: start; gap: .65rem; border-bottom: 1px solid var(--line); padding-bottom: .85rem; margin-bottom: 1rem; }

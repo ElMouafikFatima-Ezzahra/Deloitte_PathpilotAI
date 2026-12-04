@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <interviewLabel>PathPilot Detect Anomaly</interviewLabel>
+    <label>PathPilot Detect Anomaly</label>
+    <processType>AutoLaunchedFlow</processType>
+    <recordCreates>
+        <name>Create_Anomaly</name>
+        <label>Create PathPilot Anomaly</label>
+        <locationX>176</locationX>
+        <locationY>300</locationY>
+        <inputAssignments><field>Campaign__c</field><value><elementReference>$Record.Campaign__c</elementReference></value></inputAssignments>
+        <inputAssignments><field>Detected_At__c</field><value><elementReference>$Flow.CurrentDateTime</elementReference></value></inputAssignments>
+        <inputAssignments><field>Event_Key__c</field><value><elementReference>$Record.Id</elementReference></value></inputAssignments>
+        <inputAssignments><field>Metric_Snapshot__c</field><value><elementReference>$Record.Id</elementReference></value></inputAssignments>
+        <inputAssignments><field>Status__c</field><value><stringValue>Detected</stringValue></value></inputAssignments>
+        <object>PathPilot_Anomaly__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector><targetReference>Create_Anomaly</targetReference></connector>
+        <filterFormula>AND({!$Record.Threshold__c} &gt; 0, {!$Record.Observed__c} - {!$Record.Baseline__c} &gt;= {!$Record.Threshold__c})</filterFormula>
+        <object>PathPilot_Metric_Snapshot__c</object>
+        <recordTriggerType>Create</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Draft</status>
+</Flow>

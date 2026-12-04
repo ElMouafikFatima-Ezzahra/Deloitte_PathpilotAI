@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import AwareDatetime, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.contracts import CampaignMapping
@@ -19,10 +19,18 @@ class Settings(BaseSettings):
     salesforce_client_secret: SecretStr = SecretStr("")
     salesforce_api_version: str = "v64.0"
     salesforce_campaign_mappings: dict[str, CampaignMapping] = {}
+    salesforce_trigger: Literal["manual", "webhook", "polling", "both"] = "manual"
+    salesforce_poll_seconds: int = Field(default=15, ge=5, le=3600)
+    salesforce_poll_start: AwareDatetime | None = None
+    salesforce_smoke_campaign_id: str = ""
+    salesforce_smoke_case: bool = False
+    salesforce_data360_mapping: dict[str, str] = {}
+    salesforce_data360_dataspace: str = "default"
     webhook_secret: SecretStr = SecretStr("")
     approval_token: SecretStr = SecretStr("")
     pathpilot_url: str = "http://127.0.0.1:8000"
     demo_origin: str = "http://127.0.0.1:8002"
+    allow_local_demo_target: bool = True
     authorized_test_origins: list[str] = []
     openai_api_key: SecretStr = SecretStr("")
     openai_model: str = "gpt-4.1-mini"

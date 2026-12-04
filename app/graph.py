@@ -8,7 +8,7 @@ from app.contracts import (
     AnomalyEvent, CampaignContext, DataContextResult, Evidence, EvidenceKind, InvestigationPlan, Outcome,
     Report, ReportNarrative, Route, RoutingDecision, TestProfile,
 )
-from app.salesforce import Salesforce
+from app.salesforce import SalesforceProvider
 from app.store import Store
 
 MAX_TURNS = 8
@@ -61,7 +61,7 @@ def evaluate(state: State) -> Outcome:
     return Outcome.INCONCLUSIVE
 
 
-def build_graph(store: Store, salesforce: Salesforce, browser: Browser, reasoning):
+def build_graph(store: Store, salesforce: SalesforceProvider, browser: Browser, reasoning):
     def emit(state: State, kind: str, agent: str, text: str, **payload):
         store.event(state["identifier"], kind, agent, text, **payload)
 
