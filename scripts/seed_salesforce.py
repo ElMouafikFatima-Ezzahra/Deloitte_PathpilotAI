@@ -19,7 +19,8 @@ async def seed(args):
     identifier = record_id(args.campaign_id)
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", args.run_key):
         raise SalesforceUnavailable("Use 1–40 letters, digits, hyphens or underscores for --run-key.")
-    table = ROOT / "salesforce" / "seed" / "metric_snapshots.csv"
+    filename = "winter_rewards_2026.csv" if args.dataset == "winter-rewards" else "metric_snapshots.csv"
+    table = ROOT / "salesforce" / "seed" / filename
     with table.open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     if not args.write:
@@ -28,12 +29,16 @@ async def seed(args):
         return
     if settings.salesforce_mode != "live":
         raise SalesforceUnavailable("Set SALESFORCE_MODE=live before seeding real Salesforce.")
-    now = datetime.now(UTC)
+    end = datetime.now(UTC)
+    periods = []
+    for row in reversed(rows):
+        start = end - timedelta(hours=int(row["window_hours"]))
+        periods.append((start, end))
+        end = start
     async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
         rest = SalesforceRESTClient(settings, client)
         await rest.record("Campaign", identifier, ("Id",))
-        for index, row in enumerate(rows):
-            end = now - timedelta(days=len(rows) - index - 1)
+        for row, (start, end) in zip(rows, reversed(periods)):
             key = f"{canonical_id(identifier)}-{args.run_key}-{row['key']}"
             path = f"{rest.api}/sobjects/{METRIC_OBJECT}/Snapshot_Key__c/{key}"
             try:
@@ -47,7 +52,7 @@ async def seed(args):
             fields = {
                 "Campaign__c": identifier, "Metric_Name__c": row["metric_name"],
                 "Observed_At__c": end.isoformat(), "Window_End__c": end.isoformat(),
-                "Window_Start__c": (end - timedelta(hours=int(row["window_hours"]))).isoformat(),
+                "Window_Start__c": start.isoformat(),
                 "Baseline__c": float(row["baseline"]), "Observed__c": float(row["observed"]),
                 "Threshold__c": float(row["threshold"]), "Segment__c": row["segment"],
                 "Journey_Step__c": row["step"], "Sample_Size__c": int(row["sample_size"]),
@@ -62,6 +67,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign-id", required=True)
     parser.add_argument("--run-key", default="demo")
+    parser.add_argument("--dataset", choices=("registration", "winter-rewards"), default="registration")
     parser.add_argument("--landing-url")
     parser.add_argument("--write", action="store_true")
     try:

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#16451F</headerColor>
+        <logo>PathPilot_Monitoring_Icon</logo>
+        <logoVersion>1</logoVersion>
+        <shouldOverrideOrgTheme>true</shouldOverrideOrgTheme>
+    </brand>
+    <description>Monitor Salesforce campaign performance, metric snapshots, and detected journey anomalies.</description>
+    <formFactors>Large</formFactors>
+    <label>PathPilot AI — Campaign Monitoring</label>
+    <navType>Standard</navType>
+    <tabs>standard-Dashboard</tabs>
+    <tabs>standard-Campaign</tabs>
+    <tabs>PathPilot_Metric_Snapshot__c</tabs>
+    <tabs>PathPilot_Anomaly__c</tabs>
+    <tabs>standard-Report</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

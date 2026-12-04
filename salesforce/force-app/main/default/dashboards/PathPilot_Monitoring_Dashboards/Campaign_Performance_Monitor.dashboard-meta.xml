@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dashboard xmlns="http://soap.sforce.com/2006/04/metadata">
+    <backgroundEndColor>#FFFFFF</backgroundEndColor>
+    <backgroundFadeDirection>TopToBottom</backgroundFadeDirection>
+    <backgroundStartColor>#FFFFFF</backgroundStartColor>
+    <dashboardGridLayout>
+        <dashboardGridComponents>
+            <colSpan>3</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <componentType>Metric</componentType>
+                <header>Detected anomalies</header>
+                <report>PathPilot_Monitoring_Reports/Detected_Anomalies</report>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>4</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>9</colSpan>
+            <columnIndex>3</columnIndex>
+            <dashboardComponent>
+                <componentType>Bar</componentType>
+                <groupingColumn>PathPilot_Anomaly__c.Metric_Snapshot__c.Journey_Step__c</groupingColumn>
+                <header>Detected anomalies by journey step</header>
+                <report>PathPilot_Monitoring_Reports/Detected_Anomalies</report>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>4</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>12</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartSummary>
+                    <aggregate>Maximum</aggregate>
+                    <column>PathPilot_Metric_Snapshot__c.Observed__c</column>
+                </chartSummary>
+                <componentType>Line</componentType>
+                <groupingColumn>PathPilot_Metric_Snapshot__c.Observed_At__c</groupingColumn>
+                <header>Winter Rewards checkout abandonment (%)</header>
+                <report>PathPilot_Monitoring_Reports/Checkout_Abandonment</report>
+            </dashboardComponent>
+            <rowIndex>4</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>6</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <componentType>Table</componentType>
+                <header>Recent anomalies</header>
+                <report>PathPilot_Monitoring_Reports/Recent_Anomalies</report>
+            </dashboardComponent>
+            <rowIndex>10</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>6</colSpan>
+            <columnIndex>6</columnIndex>
+            <dashboardComponent>
+                <componentType>Table</componentType>
+                <header>Recent campaign metric snapshots</header>
+                <report>PathPilot_Monitoring_Reports/Campaign_Performance</report>
+            </dashboardComponent>
+            <rowIndex>10</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <numberOfColumns>12</numberOfColumns>
+        <rowHeight>62</rowHeight>
+    </dashboardGridLayout>
+    <dashboardType>LoggedInUser</dashboardType>
+    <description>Monitor PathPilot campaign performance and anomalies stored in Salesforce.</description>
+    <isGridLayout>true</isGridLayout>
+    <textColor>#000000</textColor>
+    <title>PathPilot AI — Campaign Performance Monitor</title>
+    <titleColor>#16451F</titleColor>
+    <titleSize>14</titleSize>
+</Dashboard>

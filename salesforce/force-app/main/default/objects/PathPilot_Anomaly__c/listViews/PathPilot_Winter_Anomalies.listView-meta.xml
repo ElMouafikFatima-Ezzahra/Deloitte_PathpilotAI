@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>PathPilot_Winter_Anomalies</fullName>
+    <columns>NAME</columns>
+    <columns>Campaign__c</columns>
+    <columns>Metric_Snapshot__c</columns>
+    <columns>Detected_At__c</columns>
+    <columns>Status__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Campaign__c</field>
+        <operation>equals</operation>
+        <value>701gL00002GUqF3QAL</value>
+    </filters>
+    <label>Winter Rewards 2026 Anomalies</label>
+</ListView>

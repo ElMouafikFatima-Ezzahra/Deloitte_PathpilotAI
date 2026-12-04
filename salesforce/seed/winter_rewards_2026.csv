@@ -1,0 +1,3 @@
+key,metric_name,baseline,observed,threshold,segment,step,sample_size,window_hours,completed_purchases,abandoned_checkouts
+winter-baseline,Checkout Abandonment Rate,24,24,20,Loyalty Members arriving from promotional emails,Checkout,1000,24,760,240
+winter-current,Checkout Abandonment Rate,24,71,20,Loyalty Members arriving from promotional emails,Checkout,1000,24,290,710

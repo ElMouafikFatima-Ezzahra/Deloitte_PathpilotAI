@@ -36,6 +36,8 @@ Set-Location ..
 
 The package creates `PathPilot_Metric_Snapshot__c`, `PathPilot_Anomaly__c`, and the **PathPilot Detect Anomaly** draft Flow. In Salesforce **Setup → Flows**, open **PathPilot Detect Anomaly** and click **Activate** after reviewing the rule. [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli).
 
+It also creates **PathPilot Metric Snapshot Fields** for the four optional snapshot fields. Under **Setup → Permission Sets**, open the set and use **Manage Assignments** to assign it to the Run As user if those fields are missing from the smoke check.
+
 ### Option B — Create the objects and Flow in Setup
 
 1. Go to **Setup → Object Manager → Create → Custom Object**. Create **PathPilot Metric Snapshot** and **PathPilot Anomaly**, with object names `PathPilot_Metric_Snapshot` and `PathPilot_Anomaly`. Set **Record Name** to Auto Number (for example `PP-{0000}`), deployment status **Deployed**, and click **Save** for each. Salesforce adds `__c`.
@@ -93,6 +95,8 @@ SALESFORCE_CAMPAIGN_MAPPINGS={"replace-with-campaign-record-id":{"landing_url":"
 For manual entry, create tabs if needed under **Setup → Tabs → Custom Object Tabs → New**, pick the two custom objects, and use the App Launcher to open **PathPilot Metric Snapshots → New**. Enter the campaign, a unique snapshot key, all three timestamps with the window start before its end, **Registration abandonment**, baseline **24**, observed **25**, threshold **20**, segment **Mobile Safari**, and step **Registration**. Save, then create a second snapshot with a different key and observed **71**.
 
 3. In Salesforce open **PathPilot Anomalies** and confirm that the spike created one **Detected** row linked to its snapshot and Campaign. In PathPilot **Investigations**, look for a new run labeled **Salesforce polling**. Open it and check the Campaign link, Salesforce metric source, retrieval time, and **Recordings**. Refresh again and confirm the same Salesforce record did not create another run.
+
+The Winter Rewards 2026 dataset is separate. Preview it with `.venv/Scripts/python.exe -m scripts.seed_salesforce --dataset winter-rewards --campaign-id YOUR_WINTER_CAMPAIGN_ID`. It contains two consecutive synthetic 24-hour checkout periods at 24% and 71% abandonment. Keep these rows for the checkout journey. Use the default registration dataset on a separate integration-test Campaign while validating Milestone 1.
 
 ## 5. Optional HTTPS webhook
 

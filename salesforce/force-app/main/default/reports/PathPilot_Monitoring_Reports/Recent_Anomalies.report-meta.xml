@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns>
+        <field>PathPilot_Anomaly__c.Name</field>
+    </columns>
+    <columns>
+        <field>PathPilot_Anomaly__c.Campaign__c</field>
+    </columns>
+    <columns>
+        <field>PathPilot_Anomaly__c.Detected_At__c</field>
+    </columns>
+    <columns>
+        <field>PathPilot_Anomaly__c.Status__c</field>
+    </columns>
+    <columns>
+        <field>PathPilot_Anomaly__c.Metric_Snapshot__c</field>
+    </columns>
+    <description>Recently detected Salesforce anomaly records, newest first.</description>
+    <format>Tabular</format>
+    <name>Recent PathPilot Anomalies</name>
+    <reportType>PathPilot_Monitoring_Anomalies__c</reportType>
+    <rowLimit>10</rowLimit>
+    <scope>organization</scope>
+    <showDetails>true</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+    <sortColumn>PathPilot_Anomaly__c.Detected_At__c</sortColumn>
+    <sortOrder>Desc</sortOrder>
+</Report>
