@@ -119,6 +119,12 @@ function ReportPanel({ run, evidenceLink }: { run: Run; evidenceLink: (id: strin
   return <article className="report">
     <div className="report-header"><div><Brand light /><h2>{runName(run)}</h2><p>Investigation report · {dateLabel(run.created_at)}</p></div><RunStatus run={run} /></div>
     <h3>Executive summary</h3><p>{report.executive_summary}</p>
+    <h3>Business observation</h3><p>{run.anomaly.metric_name} changed from {run.anomaly.baseline_value}% to {run.anomaly.observed_value}%.
+      These are synthetic demonstration observations stored in Salesforce. Browser comparisons establish reproducible technical behavior, while commercial causality remains unverified.</p>
+    {run.anomaly.affected_step?.toLowerCase() === 'checkout' && <>
+      <h3>Investigation method and reproduction</h3><p>Independent browser contexts opened the campaign catalog, added a product, entered checkout, selected the inputs shown in the comparison table, and submitted Place order. Screenshots, recordings and HTTP responses document each outcome.</p>
+      <h3>Validation after correction</h3><p>Repeat every controlled checkout condition and confirm order completion, successful API responses, and no regression in the independent promotion and loyalty controls.</p>
+    </>}
     <h3>Probable technical cause</h3><p>{report.probable_cause}</p>
     <h3>Technical findings</h3>
     {report.findings.length ? <ul className="findings">{report.findings.map((finding, index) => <li key={index}>{finding.summary}
@@ -232,8 +238,8 @@ export function Workspace({ id, integration, tab, setTab, onUpdate }: {
       {context?.missing.map((item) => <p className="helper" key={item}>{item}</p>)}
     </section>
     {evidence.some(item => item.scenario) && <section className="panel section">
-      <h2>Controlled checkout comparison</h2><p>Synthetic Salesforce observations ? Change +{run.anomaly.observed_value - run.anomaly.baseline_value} percentage points</p>
-      <table><thead><tr><th>Test</th><th>Promo</th><th>Loyalty</th><th>Observed result</th><th>Duration</th></tr></thead>
+      <h2>Controlled checkout comparison</h2><p>Synthetic Salesforce observations. Change +{run.anomaly.observed_value - run.anomaly.baseline_value} percentage points</p>
+      <table className="checkout-comparison"><thead><tr><th>Test</th><th>Promo</th><th>Loyalty</th><th>Observed result</th><th>Duration</th></tr></thead>
       <tbody>{evidence.filter(item => item.kind === 'assertion' && item.scenario).map(item =>
         <tr key={item.id}><td>{item.scenario}</td><td>{item.promo ? 'WINTER20' : 'No'}</td><td>{item.loyalty ? 'Yes' : 'No'}</td>
         <td><Badge tone={item.passed ? 'success' : 'warning'}>{item.passed ? 'Order confirmed' : 'Checkout failed'}</Badge></td><td>{((item.duration_ms ?? 0) / 1000).toFixed(1)}s</td></tr>)}</tbody></table>

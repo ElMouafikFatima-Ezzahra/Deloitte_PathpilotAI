@@ -232,3 +232,5 @@ progress::-webkit-progress-value { background: var(--lime-hover); border-radius:
   .tabs { column-gap: .55rem; }
   .tabs button { font-size: .78rem; }
 }
+
+.checkout-comparison{width:100%;border-collapse:collapse;margin-top:1rem;text-align:left}.checkout-comparison th,.checkout-comparison td{padding:.8rem;border-bottom:1px solid var(--line)}
