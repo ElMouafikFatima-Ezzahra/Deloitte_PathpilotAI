@@ -1,0 +1,285 @@
+diff --git a/docs/salesforce_setup.md b/docs/salesforce_setup.md
+index aa1c23c..c660aa9 100644
+--- a/docs/salesforce_setup.md
++++ b/docs/salesforce_setup.md
+@@ -135,3 +135,38 @@ SALESFORCE_DATA360_MAPPING={"object":"YOUR_OBJECT","campaign":"YOUR_CAMPAIGN_ID_
+ | Polling Active but no run | Verify the Flow is active, create a fresh snapshot after polling starts, and check the resulting Salesforce Anomaly row's status and lookup fields. |
+ | Webhook 401 or no Flow callout | Confirm the custom header secret matches, the Named Credential points to the current HTTPS relay origin, the principal is assigned, and the Flow callout is on the asynchronous path. |
+ | Campaign loads without a recording | Check the exact Campaign ID mapping, approved local demo origin, the site on port 8002, and form authorization. Salesforce data access and browser authorization are separate. |
++
++## Milestone 1.1 — Native Lightning monitoring app
++
++From the repository root, keep the existing local `.env` with
++`SALESFORCE_MODE=live`. Deploy the UI independently of analytics so an
++invalid report or dashboard cannot roll back the app and record tabs.
++
++Run each command in order; stop at the first Salesforce error and retain
++the error output. Each stage uses rollback-on-error and excludes the Flow
++and seed data. Omitting `--apply` performs validation only.
++
++```powershell
++.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage core --apply
++.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage report-types --apply
++.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage reports --apply
++.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage dashboard --apply
++```
++
++After the core stage, in Setup → Permission Sets → **PathPilot Monitoring
++Viewer** → Manage Assignments, assign the set to both team members (if not
++already assigned). Open the App Launcher and select **PathPilot AI —
++Campaign Monitoring**. The custom object tabs should show the existing
++smoke records. After the reports and dashboard stages, open the Reports
++and Dashboards tabs; share the PathPilot folders with the two team members
++as Viewer if needed. If the dashboard doesn't immediately show the saved
++report data, use Refresh. The Winter Rewards chart stays empty until the
++checkout dataset is intentionally seeded; do not seed it in this step.
++
++The offline package regression checks can be run without Salesforce:
++
++```powershell
++.venv/Scripts/python.exe -m unittest discover -s tests -p test_salesforce_monitoring_package.py -v
++```
++
++Live deployment and UI visibility must still be confirmed in the org.
+diff --git a/salesforce/force-app/main/default/dashboards/PathPilot_Monitoring_Dashboards/Campaign_Performance_Monitor.dashboard-meta.xml b/salesforce/force-app/main/default/dashboards/PathPilot_Monitoring_Dashboards/Campaign_Performance_Monitor.dashboard-meta.xml
+index 1b54063..1d6b49d 100644
+--- a/salesforce/force-app/main/default/dashboards/PathPilot_Monitoring_Dashboards/Campaign_Performance_Monitor.dashboard-meta.xml
++++ b/salesforce/force-app/main/default/dashboards/PathPilot_Monitoring_Dashboards/Campaign_Performance_Monitor.dashboard-meta.xml
+@@ -3,11 +3,17 @@
+     <backgroundEndColor>#FFFFFF</backgroundEndColor>
+     <backgroundFadeDirection>TopToBottom</backgroundFadeDirection>
+     <backgroundStartColor>#FFFFFF</backgroundStartColor>
+-    <dashboardGridLayout>
++    <dashboardType>LoggedInUser</dashboardType>
++    <gridLayout>
+         <dashboardGridComponents>
+             <colSpan>3</colSpan>
+             <columnIndex>0</columnIndex>
+             <dashboardComponent>
++                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
++                <chartSummary>
++                    <axisBinding>y</axisBinding>
++                    <column>RowCount</column>
++                </chartSummary>
+                 <componentType>Metric</componentType>
+                 <header>Detected anomalies</header>
+                 <report>PathPilot_Monitoring_Reports/Detected_Anomalies</report>
+@@ -19,6 +25,11 @@
+             <colSpan>9</colSpan>
+             <columnIndex>3</columnIndex>
+             <dashboardComponent>
++                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
++                <chartSummary>
++                    <axisBinding>y</axisBinding>
++                    <column>RowCount</column>
++                </chartSummary>
+                 <componentType>Bar</componentType>
+                 <groupingColumn>PathPilot_Anomaly__c.Metric_Snapshot__c.Journey_Step__c</groupingColumn>
+                 <header>Detected anomalies by journey step</header>
+@@ -31,8 +42,10 @@
+             <colSpan>12</colSpan>
+             <columnIndex>0</columnIndex>
+             <dashboardComponent>
++                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                 <chartSummary>
+                     <aggregate>Maximum</aggregate>
++                    <axisBinding>y</axisBinding>
+                     <column>PathPilot_Metric_Snapshot__c.Observed__c</column>
+                 </chartSummary>
+                 <componentType>Line</componentType>
+@@ -47,6 +60,7 @@
+             <colSpan>6</colSpan>
+             <columnIndex>0</columnIndex>
+             <dashboardComponent>
++                <autoselectColumnsFromReport>true</autoselectColumnsFromReport>
+                 <componentType>Table</componentType>
+                 <header>Recent anomalies</header>
+                 <report>PathPilot_Monitoring_Reports/Recent_Anomalies</report>
+@@ -58,6 +72,7 @@
+             <colSpan>6</colSpan>
+             <columnIndex>6</columnIndex>
+             <dashboardComponent>
++                <autoselectColumnsFromReport>true</autoselectColumnsFromReport>
+                 <componentType>Table</componentType>
+                 <header>Recent campaign metric snapshots</header>
+                 <report>PathPilot_Monitoring_Reports/Campaign_Performance</report>
+@@ -67,8 +82,7 @@
+         </dashboardGridComponents>
+         <numberOfColumns>12</numberOfColumns>
+         <rowHeight>62</rowHeight>
+-    </dashboardGridLayout>
+-    <dashboardType>LoggedInUser</dashboardType>
++    </gridLayout>
+     <description>Monitor PathPilot campaign performance and anomalies stored in Salesforce.</description>
+     <isGridLayout>true</isGridLayout>
+     <textColor>#000000</textColor>
+diff --git a/salesforce/manifest/pathpilot-monitoring.xml b/salesforce/manifest/pathpilot-monitoring.xml
+index fc5ec6c..57ccf7e 100644
+--- a/salesforce/manifest/pathpilot-monitoring.xml
++++ b/salesforce/manifest/pathpilot-monitoring.xml
+@@ -19,9 +19,9 @@
+         <name>CustomTab</name>
+     </types>
+     <types>
++        <members>PathPilot_Monitoring_Dashboards</members>
+         <members>PathPilot_Monitoring_Dashboards/Campaign_Performance_Monitor</members>
+         <name>Dashboard</name>
+-        <members>PathPilot_Monitoring_Dashboards</members>
+     </types>
+     <types>
+         <members>Campaign.PathPilot_Winter_Rewards</members>
+diff --git a/scripts/deploy_salesforce_monitoring.py b/scripts/deploy_salesforce_monitoring.py
+index 3ed1c84..d3a0bac 100644
+--- a/scripts/deploy_salesforce_monitoring.py
++++ b/scripts/deploy_salesforce_monitoring.py
+@@ -8,12 +8,6 @@ from pathlib import Path
+ from xml.etree import ElementTree
+ from zipfile import ZIP_DEFLATED, ZipFile
+ 
+-import httpx
+-
+-from app.config import Settings
+-from app.salesforce_rest import SalesforceRESTClient, SalesforceUnavailable, record_id
+-
+-
+ SOURCE = Path("salesforce/force-app/main/default")
+ MANIFEST = Path("salesforce/manifest/pathpilot-monitoring.xml")
+ NAMESPACE = "http://soap.sforce.com/2006/04/metadata"
+@@ -32,13 +26,26 @@ COMPONENTS = {
+ }
+ 
+ 
+-def package():
++STAGES = {
++    "core": {"ContentAsset", "CustomApplication", "CustomObject", "CustomTab", "ListView", "PermissionSet"},
++    "report-types": {"ReportType"},
++    "reports": {"Report"},
++    "dashboard": {"Dashboard"},
++    "all": set(COMPONENTS),
++}
++
++
++def package(stage="all"):
+     manifest = ElementTree.parse(MANIFEST).getroot()
+     namespace = {"m": NAMESPACE}
++    ElementTree.register_namespace("", NAMESPACE)
++    for entry in list(manifest.findall("m:types", namespace)):
++        if entry.findtext("m:name", namespaces=namespace) not in STAGES[stage]:
++            manifest.remove(entry)
+     list_views = {}
+     data = io.BytesIO()
+     with ZipFile(data, "w", ZIP_DEFLATED) as archive:
+-        archive.write(MANIFEST, "package.xml")
++        archive.writestr("package.xml", ElementTree.tostring(manifest, encoding="utf-8", xml_declaration=True))
+         for entry in manifest.findall("m:types", namespace):
+             kind = entry.findtext("m:name", namespaces=namespace)
+             directory, suffix = COMPONENTS[kind]
+@@ -76,7 +83,12 @@ def package():
+     return data.getvalue()
+ 
+ 
+-async def deploy(apply):
++async def deploy(apply, stage="all"):
++    import httpx
++
++    from app.config import Settings
++    from app.salesforce_rest import SalesforceRESTClient, SalesforceUnavailable, record_id
++
+     settings = Settings()
+     if settings.salesforce_mode != "live":
+         raise SalesforceUnavailable("Set SALESFORCE_MODE=live for metadata deployment.")
+@@ -86,10 +98,10 @@ async def deploy(apply):
+         rest = SalesforceRESTClient(settings, client)
+         result = await rest.request("POST", rest.api + path, files={
+             "entity_content": (None, json.dumps({"deployOptions": options}), "application/json"),
+-            "file": ("pathpilot-monitoring.zip", package(), "application/zip"),
++            "file": ("pathpilot-monitoring.zip", package(stage), "application/zip"),
+         })
+         identifier = record_id(result["id"])
+-        print(f"Metadata request {identifier}", flush=True)
++        print(f"{stage}: metadata request {identifier}", flush=True)
+         for _ in range(75):
+             result = await rest.request("GET", f"{rest.api}{path}/{identifier}", params={"includeDetails": "true"})
+             result = result.get("deployResult", result)
+@@ -108,7 +120,11 @@ async def deploy(apply):
+ if __name__ == "__main__":
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--apply", action="store_true", help="Deploy instead of validating only.")
++    parser.add_argument("--stage", choices=STAGES, default="all", help="Deploy a scoped set of components.")
++    args = parser.parse_args()
++    from app.salesforce_rest import SalesforceUnavailable
++
+     try:
+-        raise SystemExit(asyncio.run(deploy(parser.parse_args().apply)))
++        raise SystemExit(asyncio.run(deploy(args.apply, args.stage)))
+     except SalesforceUnavailable as error:
+         raise SystemExit(str(error)) from None
+diff --git a/tests/test_salesforce_monitoring_package.py b/tests/test_salesforce_monitoring_package.py
+new file mode 100644
+index 0000000..f190547
+--- /dev/null
++++ b/tests/test_salesforce_monitoring_package.py
+@@ -0,0 +1,63 @@
++"""Offline checks for the scoped Metadata API ZIP; no org or secrets required."""
++
++import io
++import unittest
++from xml.etree import ElementTree as ET
++from zipfile import ZipFile
++
++from scripts.deploy_salesforce_monitoring import NAMESPACE, STAGES, package
++
++NS = {"m": NAMESPACE}
++
++
++class MonitoringPackageTests(unittest.TestCase):
++    def test_every_stage_has_valid_xml_and_no_flow_or_data(self):
++        for stage in STAGES:
++            with self.subTest(stage=stage), ZipFile(io.BytesIO(package(stage))) as archive:
++                self.assertIsNone(archive.testzip())
++                manifest = ET.fromstring(archive.read("package.xml"))
++                kinds = set()
++                for entry in manifest.findall("m:types", NS):
++                    kinds.add(entry.findtext("m:name", namespaces=NS))
++                    self.assertEqual(entry[-1].tag, f"{{{NAMESPACE}}}name")
++                self.assertTrue(kinds <= STAGES[stage])
++                for name in archive.namelist():
++                    self.assertFalse(name.startswith(("flows/", "seed/")))
++                    if not name.endswith(".asset"):
++                        ET.fromstring(archive.read(name))
++
++    def test_core_is_independent_of_reports(self):
++        with ZipFile(io.BytesIO(package("core"))) as archive:
++            names = archive.namelist()
++            self.assertIn("applications/PathPilot_Campaign_Monitoring.app", names)
++            self.assertIn("tabs/PathPilot_Anomaly__c.tab", names)
++            self.assertFalse(any(n.startswith(("reports/", "dashboards/", "reportTypes/")) for n in names))
++            self.assertNotIn(b"CAMPAIGN.TYPE", archive.read("objects/Campaign.object"))
++
++    def test_report_folders_are_not_serialized_as_reports(self):
++        with ZipFile(io.BytesIO(package("reports"))) as archive:
++            name = "reports/PathPilot_Monitoring_Reports-meta.xml"
++            self.assertEqual(ET.fromstring(archive.read(name)).tag, f"{{{NAMESPACE}}}ReportFolder")
++            for p in archive.namelist():
++                if p.endswith(".report"):
++                    root = ET.fromstring(archive.read(p))
++                    self.assertIsNotNone(root.find("m:format", NS))
++                    self.assertIsNone(root.find("m:topRows", NS))
++
++    def test_dashboard_metadata_uses_grid_layout_and_report_references(self):
++        with ZipFile(io.BytesIO(package("dashboard"))) as archive:
++            base = "dashboards/PathPilot_Monitoring_Dashboards"
++            self.assertEqual(ET.fromstring(archive.read(base + "-meta.xml")).tag, f"{{{NAMESPACE}}}DashboardFolder")
++            root = ET.fromstring(archive.read(base + "/Campaign_Performance_Monitor.dashboard"))
++            self.assertIsNone(root.find("m:dashboardGridLayout", NS))
++            components = root.findall("m:gridLayout/m:dashboardGridComponents/m:dashboardComponent", NS)
++            self.assertEqual(len(components), 5)
++            for c in components:
++                self.assertIsNone(c.find("m:summaryColumn", NS))
++                self.assertTrue(c.findtext("m:report", namespaces=NS).startswith("PathPilot_Monitoring_Reports/"))
++                if c.findtext("m:componentType", namespaces=NS) != "Table":
++                    self.assertIsNotNone(c.find("m:chartSummary/m:column", NS))
++
++
++if __name__ == "__main__":
++    unittest.main()

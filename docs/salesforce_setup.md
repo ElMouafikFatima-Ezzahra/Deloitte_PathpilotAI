@@ -135,3 +135,38 @@ SALESFORCE_DATA360_MAPPING={"object":"YOUR_OBJECT","campaign":"YOUR_CAMPAIGN_ID_
 | Polling Active but no run | Verify the Flow is active, create a fresh snapshot after polling starts, and check the resulting Salesforce Anomaly row's status and lookup fields. |
 | Webhook 401 or no Flow callout | Confirm the custom header secret matches, the Named Credential points to the current HTTPS relay origin, the principal is assigned, and the Flow callout is on the asynchronous path. |
 | Campaign loads without a recording | Check the exact Campaign ID mapping, approved local demo origin, the site on port 8002, and form authorization. Salesforce data access and browser authorization are separate. |
+
+## Milestone 1.1 — Native Lightning monitoring app
+
+From the repository root, keep the existing local `.env` with
+`SALESFORCE_MODE=live`. Deploy the UI independently of analytics so an
+invalid report or dashboard cannot roll back the app and record tabs.
+
+Run each command in order; stop at the first Salesforce error and retain
+the error output. Each stage uses rollback-on-error and excludes the Flow
+and seed data. Omitting `--apply` performs validation only.
+
+```powershell
+.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage core --apply
+.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage report-types --apply
+.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage reports --apply
+.venv/Scripts/python.exe -m scripts.deploy_salesforce_monitoring --stage dashboard --apply
+```
+
+After the core stage, in Setup → Permission Sets → **PathPilot Monitoring
+Viewer** → Manage Assignments, assign the set to both team members (if not
+already assigned). Open the App Launcher and select **PathPilot AI —
+Campaign Monitoring**. The custom object tabs should show the existing
+smoke records. After the reports and dashboard stages, open the Reports
+and Dashboards tabs; share the PathPilot folders with the two team members
+as Viewer if needed. If the dashboard doesn't immediately show the saved
+report data, use Refresh. The Winter Rewards chart stays empty until the
+checkout dataset is intentionally seeded; do not seed it in this step.
+
+The offline package regression checks can be run without Salesforce:
+
+```powershell
+.venv/Scripts/python.exe -m unittest discover -s tests -p test_salesforce_monitoring_package.py -v
+```
+
+Live deployment and UI visibility must still be confirmed in the org.
