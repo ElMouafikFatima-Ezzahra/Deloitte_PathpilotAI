@@ -21,6 +21,7 @@ from app.reasoning import OpenAIReasoning, ReasoningUnavailable
 from app.salesforce import LiveSalesforceProvider, Salesforce, SalesforceUnavailable
 from app.salesforce_ingress import SalesforcePoller
 from app.store import Store
+from app.manual_launch import install_manual_launch
 
 log = logging.getLogger("pathpilot")
 MAX_PENDING = 16
@@ -147,6 +148,7 @@ def create_app(settings: Settings | None = None, *, reasoning=None, transport=No
                 store.engine.dispose()
 
     app = FastAPI(title="PathPilot AI API", version="0.1.0", lifespan=lifespan)
+    install_manual_launch(app, settings)
 
     def lookup(identifier: str):
         item = app.state.store.get(identifier)

@@ -112,6 +112,7 @@ const sourceLabels: Record<string, string> = {
   mock_salesforce: 'Local simulator',
   salesforce_webhook: 'Salesforce webhook',
   salesforce_polling: 'Salesforce polling',
+  salesforce_manual: 'Salesforce manual launch',
 }
 export const salesforceSource = (source: string) => sourceLabels[source] ?? 'Salesforce anomaly'
 export const readable = (value: string) => value.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase())

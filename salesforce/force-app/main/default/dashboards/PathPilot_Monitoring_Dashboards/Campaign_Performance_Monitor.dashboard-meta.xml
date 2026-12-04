@@ -76,36 +76,6 @@
             <rowIndex>4</rowIndex>
             <rowSpan>6</rowSpan>
         </dashboardGridComponents>
-        <dashboardGridComponents>
-            <colSpan>6</colSpan>
-            <columnIndex>0</columnIndex>
-            <dashboardComponent>
-                <autoselectColumnsFromReport>true</autoselectColumnsFromReport>
-                <componentType>Table</componentType>
-                <header>Recent anomalies</header>
-                <indicatorHighColor>#C25454</indicatorHighColor>
-                <indicatorLowColor>#54C254</indicatorLowColor>
-                <indicatorMiddleColor>#E5B94E</indicatorMiddleColor>
-                <report>PathPilot_Monitoring_Reports/Recent_Anomalies</report>
-            </dashboardComponent>
-            <rowIndex>10</rowIndex>
-            <rowSpan>6</rowSpan>
-        </dashboardGridComponents>
-        <dashboardGridComponents>
-            <colSpan>6</colSpan>
-            <columnIndex>6</columnIndex>
-            <dashboardComponent>
-                <autoselectColumnsFromReport>true</autoselectColumnsFromReport>
-                <componentType>Table</componentType>
-                <header>Recent campaign metric snapshots</header>
-                <indicatorHighColor>#C25454</indicatorHighColor>
-                <indicatorLowColor>#54C254</indicatorLowColor>
-                <indicatorMiddleColor>#E5B94E</indicatorMiddleColor>
-                <report>PathPilot_Monitoring_Reports/Campaign_Performance</report>
-            </dashboardComponent>
-            <rowIndex>10</rowIndex>
-            <rowSpan>6</rowSpan>
-        </dashboardGridComponents>
         <numberOfColumns>12</numberOfColumns>
         <rowHeight>62</rowHeight>
     </dashboardGridLayout>
@@ -113,7 +83,7 @@
     <description>Monitor PathPilot campaign performance and anomalies stored in Salesforce.</description>
     <isGridLayout>true</isGridLayout>
     <textColor>#000000</textColor>
-    <title>PathPilot AI â€” Campaign Performance Monitor</title>
+    <title>PathPilot AI — Campaign Performance Monitor</title>
     <titleColor>#16451F</titleColor>
     <titleSize>14</titleSize>
 </Dashboard>

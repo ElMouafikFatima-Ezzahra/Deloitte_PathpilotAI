@@ -76,7 +76,7 @@ class Store:
     def last_salesforce_event(self, mode):
         source = runs.c.anomaly["source"].as_string()
         condition = source == "mock_salesforce" if mode == "mock" else (
-            source.in_(("salesforce_webhook", "salesforce_polling"))
+            source.in_(("salesforce_webhook", "salesforce_polling", "salesforce_manual"))
         )
         with self.engine.connect() as connection:
             row = connection.execute(select(runs.c.created_at, source.label("source")).where(condition)
@@ -93,6 +93,10 @@ class Store:
         with self.engine.begin() as connection:
             connection.execute(sqlite_insert(salesforce_checkpoints).values(org=org, cursor=cursor)
                                .on_conflict_do_update(index_elements=["org"], set_={"cursor": cursor}))
+
+    def source_id(self, source_id: str):
+        with self.engine.connect() as connection:
+            return connection.execute(select(runs.c.id).where(runs.c.source_id == source_id)).scalar_one_or_none()
 
     def get(self, identifier: str):
         with self.engine.connect() as connection:

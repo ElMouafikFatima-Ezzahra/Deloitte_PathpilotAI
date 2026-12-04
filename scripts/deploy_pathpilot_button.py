@@ -43,9 +43,9 @@ async def main():
             "fullName": "Open_PathPilot_AI", "availability": "online", "displayType": "button",
             "encodingKey": "UTF-8", "hasMenubar": "false", "hasScrollbars": "true",
             "height": "800", "isResizable": "true", "linkType": "url",
-            "masterLabel": "Open PathPilot AI", "openType": "newWindow",
+            "masterLabel": "Investigate with PathPilot AI", "openType": "newWindow",
             "position": "none", "protected": "false", "showsLocation": "true",
-            "showsStatus": "true", "url": "http://127.0.0.1:8000",
+            "showsStatus": "true", "url": "http://127.0.0.1:8000/launch?campaign_id={!Campaign.Id}",
         }.items():
             ET.SubElement(link, Q(key)).text = value
         obj = ET.Element(Q("CustomObject"))
