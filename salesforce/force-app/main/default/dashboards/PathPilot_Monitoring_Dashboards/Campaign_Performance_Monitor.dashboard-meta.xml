@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <Dashboard xmlns="http://soap.sforce.com/2006/04/metadata">
     <backgroundEndColor>#FFFFFF</backgroundEndColor>
     <backgroundFadeDirection>TopToBottom</backgroundFadeDirection>
@@ -8,8 +8,16 @@
             <colSpan>3</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary>
+                    <axisBinding>y</axisBinding>
+                    <column>RowCount</column>
+                </chartSummary>
                 <componentType>Metric</componentType>
                 <header>Detected anomalies</header>
+                <indicatorHighColor>#C25454</indicatorHighColor>
+                <indicatorLowColor>#54C254</indicatorLowColor>
+                <indicatorMiddleColor>#E5B94E</indicatorMiddleColor>
                 <report>PathPilot_Monitoring_Reports/Detected_Anomalies</report>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
@@ -19,10 +27,24 @@
             <colSpan>9</colSpan>
             <columnIndex>3</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartAxisRange>Auto</chartAxisRange>
+                <chartSummary>
+                    <axisBinding>y</axisBinding>
+                    <column>RowCount</column>
+                </chartSummary>
                 <componentType>Bar</componentType>
-                <groupingColumn>PathPilot_Anomaly__c.Metric_Snapshot__c.Journey_Step__c</groupingColumn>
+                <displayUnits>Auto</displayUnits>
+                <drillEnabled>true</drillEnabled>
+                <drillToDetailEnabled>false</drillToDetailEnabled>
+                <enableHover>true</enableHover>
+                <groupingColumn>PathPilot_Anomaly__c$Metric_Snapshot__c.Journey_Step__c</groupingColumn>
                 <header>Detected anomalies by journey step</header>
+                <legendPosition>Bottom</legendPosition>
                 <report>PathPilot_Monitoring_Reports/Detected_Anomalies</report>
+                <showValues>true</showValues>
+                <sortBy>RowLabelAscending</sortBy>
+                <useReportChart>false</useReportChart>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
             <rowSpan>4</rowSpan>
@@ -31,14 +53,25 @@
             <colSpan>12</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartAxisRange>Auto</chartAxisRange>
                 <chartSummary>
                     <aggregate>Maximum</aggregate>
-                    <column>PathPilot_Metric_Snapshot__c.Observed__c</column>
+                    <axisBinding>y</axisBinding>
+                    <column>PathPilot_Metric_Snapshot__c$Observed__c</column>
                 </chartSummary>
                 <componentType>Line</componentType>
-                <groupingColumn>PathPilot_Metric_Snapshot__c.Observed_At__c</groupingColumn>
+                <displayUnits>Auto</displayUnits>
+                <drillEnabled>true</drillEnabled>
+                <drillToDetailEnabled>false</drillToDetailEnabled>
+                <enableHover>true</enableHover>
+                <groupingColumn>PathPilot_Metric_Snapshot__c$Observed_At__c</groupingColumn>
                 <header>Winter Rewards checkout abandonment (%)</header>
+                <legendPosition>Bottom</legendPosition>
                 <report>PathPilot_Monitoring_Reports/Checkout_Abandonment</report>
+                <showValues>true</showValues>
+                <sortBy>RowLabelAscending</sortBy>
+                <useReportChart>false</useReportChart>
             </dashboardComponent>
             <rowIndex>4</rowIndex>
             <rowSpan>6</rowSpan>
@@ -47,8 +80,12 @@
             <colSpan>6</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>true</autoselectColumnsFromReport>
                 <componentType>Table</componentType>
                 <header>Recent anomalies</header>
+                <indicatorHighColor>#C25454</indicatorHighColor>
+                <indicatorLowColor>#54C254</indicatorLowColor>
+                <indicatorMiddleColor>#E5B94E</indicatorMiddleColor>
                 <report>PathPilot_Monitoring_Reports/Recent_Anomalies</report>
             </dashboardComponent>
             <rowIndex>10</rowIndex>
@@ -58,8 +95,12 @@
             <colSpan>6</colSpan>
             <columnIndex>6</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>true</autoselectColumnsFromReport>
                 <componentType>Table</componentType>
                 <header>Recent campaign metric snapshots</header>
+                <indicatorHighColor>#C25454</indicatorHighColor>
+                <indicatorLowColor>#54C254</indicatorLowColor>
+                <indicatorMiddleColor>#E5B94E</indicatorMiddleColor>
                 <report>PathPilot_Monitoring_Reports/Campaign_Performance</report>
             </dashboardComponent>
             <rowIndex>10</rowIndex>
@@ -72,7 +113,7 @@
     <description>Monitor PathPilot campaign performance and anomalies stored in Salesforce.</description>
     <isGridLayout>true</isGridLayout>
     <textColor>#000000</textColor>
-    <title>PathPilot AI — Campaign Performance Monitor</title>
+    <title>PathPilot AI â€” Campaign Performance Monitor</title>
     <titleColor>#16451F</titleColor>
     <titleSize>14</titleSize>
 </Dashboard>

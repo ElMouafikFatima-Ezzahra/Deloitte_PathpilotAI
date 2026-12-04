@@ -8,12 +8,6 @@ from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
 
-import httpx
-
-from app.config import Settings
-from app.salesforce_rest import SalesforceRESTClient, SalesforceUnavailable, record_id
-
-
 SOURCE = Path("salesforce/force-app/main/default")
 MANIFEST = Path("salesforce/manifest/pathpilot-monitoring.xml")
 NAMESPACE = "http://soap.sforce.com/2006/04/metadata"
@@ -32,13 +26,26 @@ COMPONENTS = {
 }
 
 
-def package():
+STAGES = {
+    "core": {"ContentAsset", "CustomApplication", "CustomObject", "CustomTab", "ListView", "PermissionSet"},
+    "report-types": {"ReportType"},
+    "reports": {"Report"},
+    "dashboard": {"Dashboard"},
+    "all": set(COMPONENTS),
+}
+
+
+def package(stage="all"):
     manifest = ElementTree.parse(MANIFEST).getroot()
     namespace = {"m": NAMESPACE}
+    ElementTree.register_namespace("", NAMESPACE)
+    for entry in list(manifest.findall("m:types", namespace)):
+        if entry.findtext("m:name", namespaces=namespace) not in STAGES[stage]:
+            manifest.remove(entry)
     list_views = {}
     data = io.BytesIO()
     with ZipFile(data, "w", ZIP_DEFLATED) as archive:
-        archive.write(MANIFEST, "package.xml")
+        archive.writestr("package.xml", ElementTree.tostring(manifest, encoding="utf-8", xml_declaration=True))
         for entry in manifest.findall("m:types", namespace):
             kind = entry.findtext("m:name", namespaces=namespace)
             directory, suffix = COMPONENTS[kind]
@@ -76,7 +83,12 @@ def package():
     return data.getvalue()
 
 
-async def deploy(apply):
+async def deploy(apply, stage="all"):
+    import httpx
+
+    from app.config import Settings
+    from app.salesforce_rest import SalesforceRESTClient, SalesforceUnavailable, record_id
+
     settings = Settings()
     if settings.salesforce_mode != "live":
         raise SalesforceUnavailable("Set SALESFORCE_MODE=live for metadata deployment.")
@@ -86,10 +98,10 @@ async def deploy(apply):
         rest = SalesforceRESTClient(settings, client)
         result = await rest.request("POST", rest.api + path, files={
             "entity_content": (None, json.dumps({"deployOptions": options}), "application/json"),
-            "file": ("pathpilot-monitoring.zip", package(), "application/zip"),
+            "file": ("pathpilot-monitoring.zip", package(stage), "application/zip"),
         })
         identifier = record_id(result["id"])
-        print(f"Metadata request {identifier}", flush=True)
+        print(f"{stage}: metadata request {identifier}", flush=True)
         for _ in range(75):
             result = await rest.request("GET", f"{rest.api}{path}/{identifier}", params={"includeDetails": "true"})
             result = result.get("deployResult", result)
@@ -108,7 +120,11 @@ async def deploy(apply):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Deploy instead of validating only.")
+    parser.add_argument("--stage", choices=STAGES, default="all", help="Deploy a scoped set of components.")
+    args = parser.parse_args()
+    from app.salesforce_rest import SalesforceUnavailable
+
     try:
-        raise SystemExit(asyncio.run(deploy(parser.parse_args().apply)))
+        raise SystemExit(asyncio.run(deploy(args.apply, args.stage)))
     except SalesforceUnavailable as error:
         raise SystemExit(str(error)) from None

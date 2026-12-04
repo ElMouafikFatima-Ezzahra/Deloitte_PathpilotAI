@@ -1,38 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Report xmlns="http://soap.sforce.com/2006/04/metadata">
     <columns>
-        <field>PathPilot_Metric_Snapshot__c.Observed_At__c</field>
+        <aggregateTypes>Maximum</aggregateTypes>
+        <field>PathPilot_Metric_Snapshot__c$Observed__c</field>
     </columns>
     <columns>
         <aggregateTypes>Maximum</aggregateTypes>
-        <field>PathPilot_Metric_Snapshot__c.Observed__c</field>
+        <field>PathPilot_Metric_Snapshot__c$Baseline__c</field>
     </columns>
     <columns>
-        <aggregateTypes>Maximum</aggregateTypes>
-        <field>PathPilot_Metric_Snapshot__c.Baseline__c</field>
-    </columns>
-    <columns>
-        <field>PathPilot_Metric_Snapshot__c.Sample_Size__c</field>
+        <field>PathPilot_Metric_Snapshot__c$Sample_Size__c</field>
     </columns>
     <description>One synthetic KPI and segment. Rates are percentage-point values. Daily points use the highest observed snapshot rate for that day.</description>
     <filter>
         <criteriaItems>
-            <column>PathPilot_Metric_Snapshot__c.Campaign__c.Name</column>
+            <column>PathPilot_Metric_Snapshot__c$Campaign__c.Name</column>
             <operator>equals</operator>
             <value>Winter Rewards 2026</value>
         </criteriaItems>
         <criteriaItems>
-            <column>PathPilot_Metric_Snapshot__c.Metric_Name__c</column>
+            <column>PathPilot_Metric_Snapshot__c$Metric_Name__c</column>
             <operator>equals</operator>
             <value>Checkout Abandonment Rate</value>
         </criteriaItems>
         <criteriaItems>
-            <column>PathPilot_Metric_Snapshot__c.Journey_Step__c</column>
+            <column>PathPilot_Metric_Snapshot__c$Journey_Step__c</column>
             <operator>equals</operator>
             <value>Checkout</value>
         </criteriaItems>
         <criteriaItems>
-            <column>PathPilot_Metric_Snapshot__c.Segment__c</column>
+            <column>PathPilot_Metric_Snapshot__c$Segment__c</column>
             <operator>equals</operator>
             <value>Loyalty Members arriving from promotional emails</value>
         </criteriaItems>
@@ -40,7 +37,7 @@
     <format>Summary</format>
     <groupingsDown>
         <dateGranularity>Day</dateGranularity>
-        <field>PathPilot_Metric_Snapshot__c.Observed_At__c</field>
+        <field>PathPilot_Metric_Snapshot__c$Observed_At__c</field>
         <sortOrder>Asc</sortOrder>
     </groupingsDown>
     <name>Winter Rewards Checkout Abandonment</name>

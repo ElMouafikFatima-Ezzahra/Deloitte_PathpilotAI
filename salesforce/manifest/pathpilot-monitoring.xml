@@ -19,9 +19,9 @@
         <name>CustomTab</name>
     </types>
     <types>
+        <members>PathPilot_Monitoring_Dashboards</members>
         <members>PathPilot_Monitoring_Dashboards/Campaign_Performance_Monitor</members>
         <name>Dashboard</name>
-        <members>PathPilot_Monitoring_Dashboards</members>
     </types>
     <types>
         <members>Campaign.PathPilot_Winter_Rewards</members>
