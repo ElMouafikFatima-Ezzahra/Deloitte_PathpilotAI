@@ -40,3 +40,5 @@ The prior [completed rehearsal](http://127.0.0.1:8000/#/investigations/811f3cbfd
 The Campaign URL carries only a Campaign ID. Both the authenticated session and same-origin validation are required by the launch endpoint. Jira, Slack, SMTP, Langfuse and the human-approval mechanism are preserved.
 
 The dashboard was simplified to the three native charts. Recent anomalies and snapshot detail remain in their native Reports. Verified manual rehearsal http://127.0.0.1:8000/#/investigations/abd43ef65be54851a284ad89b771dd8e/report completed with five genuine browser outcomes, report rendering, authenticated launch, replay deduplication and all external delivery actions pending.
+
+For the continuous presentation flow, show the Campaign, then the native Dashboard, then click a point on the Winter Rewards checkout line chart. Its deployed drill-down URL opens the secured investigation launcher directly. Authenticate once in the same browser before the pitch.
