@@ -41,4 +41,8 @@ The Campaign URL carries only a Campaign ID. Both the authenticated session and 
 
 The dashboard was simplified to the three native charts. Recent anomalies and snapshot detail remain in their native Reports. Verified manual rehearsal http://127.0.0.1:8000/#/investigations/abd43ef65be54851a284ad89b771dd8e/report completed with five genuine browser outcomes, report rendering, authenticated launch, replay deduplication and all external delivery actions pending.
 
-For the continuous presentation flow, show the Campaign, then the native Dashboard, then click a point on the Winter Rewards checkout line chart. Its deployed drill-down URL opens the secured investigation launcher directly. Authenticate once in the same browser before the pitch.
+For the continuous presentation flow, show the Campaign, then the native Dashboard, then expand the Winter Rewards checkout widget, then click its Visit Link icon. Its deployed drill-down URL opens the secured investigation launcher directly. Authenticate once in the same browser before the pitch.
+
+In Lightning, clicking the 71% data point opens the filtered report. To launch PathPilot from the dashboard, hover over the checkout widget, click Expand, then use Visit Link in the expanded widget.
+
+Dashboard launch correction: a dedicated Visualforce widget now displays a real green Investigate with PathPilot AI hyperlink above the charts. Refresh the dashboard and use that button. Chart points continue to open reports. The button targets the same authenticated local launcher with only the campaign ID in its URL.

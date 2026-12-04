@@ -12,6 +12,7 @@ SOURCE = Path("salesforce/force-app/main/default")
 MANIFEST = Path("salesforce/manifest/pathpilot-monitoring.xml")
 NAMESPACE = "http://soap.sforce.com/2006/04/metadata"
 COMPONENTS = {
+    "ApexPage": ("pages", ".page"),
     "ContentAsset": ("contentassets", ".asset"),
     "CustomApplication": ("applications", ".app"),
     "CustomObject": ("objects", ".object"),
@@ -30,7 +31,7 @@ STAGES = {
     "core": {"ContentAsset", "CustomApplication", "CustomObject", "CustomTab", "ListView", "PermissionSet"},
     "report-types": {"ReportType"},
     "reports": {"Report"},
-    "dashboard": {"Dashboard"},
+    "dashboard": {"Dashboard", "ApexPage"},
     "all": set(COMPONENTS),
 }
 
@@ -58,7 +59,7 @@ def package(stage="all"):
                 elif kind == "CustomObject":
                     path = SOURCE / directory / name / (name + suffix + "-meta.xml")
                     list_views.setdefault(name, []).insert(0, ElementTree.parse(path).getroot())
-                elif kind == "ContentAsset":
+                elif kind in {"ContentAsset", "ApexPage"}:
                     path = f"{directory}/{name}{suffix}"
                     archive.write(SOURCE / (path + "-meta.xml"), path + "-meta.xml")
                     archive.write(SOURCE / path, path)

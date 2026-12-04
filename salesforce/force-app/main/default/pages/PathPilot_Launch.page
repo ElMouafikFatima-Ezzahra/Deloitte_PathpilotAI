@@ -1,0 +1,10 @@
+<apex:page showHeader="false" sidebar="false" standardStylesheets="false" docType="html-5.0">
+<html><head><style>
+body{margin:0;padding:18px 24px;font-family:Arial,sans-serif;background:white;color:#16451F}
+a{display:inline-block;padding:16px 28px;background:#9CD706;color:#16451F;text-decoration:none;font-size:18px;font-weight:bold;border-radius:4px}
+p{margin:12px 0 0;font-size:13px;color:#555}
+</style></head><body>
+<a href="http://127.0.0.1:8000/launch?campaign_id=701gL00002GUqF3QAL" target="_blank" rel="noopener">Investigate with PathPilot AI &#8599;</a>
+<p>Winter Rewards 2026 · Start a fresh investigation from live Salesforce CRM.</p>
+</body></html>
+</apex:page>

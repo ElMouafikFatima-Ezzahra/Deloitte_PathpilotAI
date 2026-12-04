@@ -4,7 +4,7 @@
     <backgroundFadeDirection>TopToBottom</backgroundFadeDirection>
     <backgroundStartColor>#FFFFFF</backgroundStartColor>
     <dashboardGridLayout>
-        <dashboardGridComponents>
+        <dashboardGridComponents><colSpan>12</colSpan><columnIndex>0</columnIndex><dashboardComponent><componentType>VisualforcePage</componentType><header>Investigate with PathPilot AI</header><page>PathPilot_Launch</page><pageHeightInPixels>120</pageHeightInPixels></dashboardComponent><rowIndex>0</rowIndex><rowSpan>2</rowSpan></dashboardGridComponents><dashboardGridComponents>
             <colSpan>3</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
@@ -20,7 +20,7 @@
                 <indicatorMiddleColor>#E5B94E</indicatorMiddleColor>
                 <report>PathPilot_Monitoring_Reports/Detected_Anomalies</report>
             </dashboardComponent>
-            <rowIndex>0</rowIndex>
+            <rowIndex>2</rowIndex>
             <rowSpan>4</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
@@ -35,8 +35,6 @@
                 </chartSummary>
                 <componentType>Bar</componentType>
                 <displayUnits>Auto</displayUnits>
-                <drillEnabled>true</drillEnabled>
-                <drillToDetailEnabled>false</drillToDetailEnabled>
                 <enableHover>true</enableHover>
                 <groupingColumn>PathPilot_Anomaly__c$Metric_Snapshot__c.Journey_Step__c</groupingColumn>
                 <header>Detected anomalies by journey step</header>
@@ -46,7 +44,7 @@
                 <sortBy>RowLabelAscending</sortBy>
                 <useReportChart>false</useReportChart>
             </dashboardComponent>
-            <rowIndex>0</rowIndex>
+            <rowIndex>2</rowIndex>
             <rowSpan>4</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
@@ -62,10 +60,8 @@
                 </chartSummary>
                 <componentType>Line</componentType>
                 <displayUnits>Auto</displayUnits>
-                <drillDownUrl>http://127.0.0.1:8000/launch?campaign_id=701gL00002GUqF3QAL</drillDownUrl><drillEnabled>true</drillEnabled>
-                <drillToDetailEnabled>false</drillToDetailEnabled>
                 <enableHover>true</enableHover>
-                <footer>Investigate with PathPilot AI ? click a chart point</footer><groupingColumn>PathPilot_Metric_Snapshot__c$Observed_At__c</groupingColumn>
+                <groupingColumn>PathPilot_Metric_Snapshot__c$Observed_At__c</groupingColumn>
                 <header>Winter Rewards checkout abandonment (%)</header>
                 <legendPosition>Bottom</legendPosition>
                 <report>PathPilot_Monitoring_Reports/Checkout_Abandonment</report>
@@ -73,7 +69,7 @@
                 <sortBy>RowLabelAscending</sortBy>
                 <useReportChart>false</useReportChart>
             </dashboardComponent>
-            <rowIndex>4</rowIndex>
+            <rowIndex>6</rowIndex>
             <rowSpan>6</rowSpan>
         </dashboardGridComponents>
         <numberOfColumns>12</numberOfColumns>

@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
-    <types>
+    <types><members>PathPilot_Launch</members><name>ApexPage</name></types><types>
         <members>PathPilot_Monitoring_Icon</members>
         <name>ContentAsset</name>
     </types>
